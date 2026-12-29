@@ -474,6 +474,16 @@ details:not([open]) > summary::after { transform: rotate(-90deg); }
   .daily-out { position: sticky; top: calc(var(--top-h) + 16px); }
 }
 .daily-out .chips { margin: 0 0 12px; }
+.daily-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.daily-sec-head h3 { margin: 0; }
+.pill-clear {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 4px 12px;
+  border-radius: 999px; border: 1px solid color-mix(in srgb, var(--coral-700) 35%, transparent);
+  background: var(--coral-50); color: var(--coral-700); font-size: 12.5px; font-weight: 650;
+  cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s;
+}
+.pill-clear .ic { width: 14px; height: 14px; }
+.pill-clear:hover { background: var(--coral-100); border-color: var(--coral-700); }
 .daily-ctl { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .daily-ctl:last-child { margin-bottom: 0; }
 .daily-txt-in {
