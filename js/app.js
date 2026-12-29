@@ -16,7 +16,11 @@
   let vals = store.get("vals", {}, S);
   let checks = store.get("checks", {}, S);
   let trails = store.get("trails", {}, S);
-  const save = () => { store.set("vals", vals, S); store.set("checks", checks, S); store.set("trails", trails, S); };
+  let daily = store.get("daily", { mcs: [], weanMode: "auto", bed: "", note: "", drugs: [] }, S);
+  if (!Array.isArray(daily.mcs)) daily.mcs = [];
+  if (!Array.isArray(daily.drugs)) daily.drugs = [];
+  let dailyManual = false;
+  const save = () => { store.set("vals", vals, S); store.set("checks", checks, S); store.set("trails", trails, S); store.set("daily", daily, S); };
 
   /* ---------------- text ---------------- */
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -95,7 +99,8 @@
     arrow: '<path d="M9 6l6 6-6 6"/>',
     check: '<path d="M5 12l5 5L20 7"/>',
     spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',
-    camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>'
+    camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+    pulse: '<path d="M3 12h4l3-7 4 14 3-7h4"/>'
   };
   const icon = (n, cls) => `<svg class="ic ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
@@ -124,11 +129,16 @@
     const tabs = [
       ["home", "#/", "home"], ["guide", "#/w/main", "route"], ["handbook", "#/handbook", "book"], ["calc", "#/calc", "calc"], ["pv", "#/pv", "loop"]
     ];
-    const act = route.name === "home" ? "home" : route.name === "wizard" ? "guide" : route.name === "section" || route.name === "handbook" ? "handbook" : route.name;
+    const act = route.name === "home" ? "home" : (route.name === "wizard" || route.name === "daily") ? "guide" : route.name === "section" || route.name === "handbook" ? "handbook" : route.name;
     $("#tabbar").innerHTML = tabs.map(([k, h, i]) => `<a href="${h}" class="${act === k ? "on" : ""}" ${act === k ? 'aria-current="page"' : ""}>${icon(i)}<span>${tx(C.ui[k === "guide" ? "guideShort" : k])}</span></a>`).join("");
     const secLinks = C.sections.map((s) => `<a href="#/s/${s.id}" class="${route.name === "section" && route.id === s.id ? "on" : ""}">${esc(tx(s.title))}</a>`).join("");
-    const wiz = [["main", C.wizards.main.title], ["rounds", C.wizards.rounds.title], ["wean", C.wizards.wean.title], ["limb", C.wizards.limb.title]]
-      .map(([k, t]) => `<a href="#/w/${k}" class="${route.name === "wizard" && route.wiz === k ? "on" : ""}">${icon("route")}${esc(tx(t))}</a>`).join("");
+    const wiz = [
+      { href: "#/w/main", ic: "route", t: C.wizards.main.title, on: route.name === "wizard" && route.wiz === "main" },
+      { href: "#/w/rounds", ic: "route", t: C.wizards.rounds.title, on: route.name === "wizard" && route.wiz === "rounds" },
+      { href: "#/daily", ic: "pulse", t: C.ui.daily, on: route.name === "daily" },
+      { href: "#/w/wean", ic: "route", t: C.wizards.wean.title, on: route.name === "wizard" && route.wiz === "wean" },
+      { href: "#/w/limb", ic: "route", t: C.wizards.limb.title, on: route.name === "wizard" && route.wiz === "limb" }
+    ].map((x) => `<a href="${x.href}" class="${x.on ? "on" : ""}">${icon(x.ic)}${esc(tx(x.t))}</a>`).join("");
     $("#sidebar").innerHTML = `
       <a href="#/" class="${route.name === "home" ? "on" : ""}">${icon("home")}${tx(C.ui.home)}</a>
       <div class="side-h">${tx(C.ui.pathways)}</div>${wiz}
@@ -194,12 +204,16 @@
   function field(k) {
     const d = C.vars[k];
     const isLac = d.lactate;
+    const isTxt = !!d.text;
     let v = vals[k] == null ? "" : vals[k];
     if (isLac && lacUnit === "mmol" && v !== "") v = +(+v / LAC_F).toFixed(2);
-    const unit = isLac ? `<button type="button" class="unit-btn" data-lacunit title="${esc(tx(C.ui.unitToggle))}">${lacUnit === "mmol" ? "mmol/L" : "mg/dL"}</button>` : `<span class="unit">${esc(d.unit)}</span>`;
-    const ph = k === "MAP" && V("MAP") != null && num(vals.MAP) == null ? Math.round(V("MAP"))
+    const unit = isLac ? `<button type="button" class="unit-btn" data-lacunit title="${esc(tx(C.ui.unitToggle))}">${lacUnit === "mmol" ? "mmol/L" : "mg/dL"}</button>`
+      : (d.unit ? `<span class="unit">${esc(d.unit)}</span>` : "");
+    const ph = isTxt ? (d.ph || "")
+      : k === "MAP" && V("MAP") != null && num(vals.MAP) == null ? Math.round(V("MAP"))
       : k === "CI" && V("CI") != null && num(vals.CI) == null ? V("CI").toFixed(2) : "";
-    return `<label class="field"><span class="f-l"><b>${esc(d.short)}</b><small>${fmt(d.label)}</small></span><span class="f-i"><input type="number" inputmode="decimal" step="any" data-var="${k}" value="${esc(v)}" placeholder="${ph}">${unit}</span></label>`;
+    const inpAttr = isTxt ? `type="text"` : `type="number" inputmode="decimal" step="any"`;
+    return `<label class="field"><span class="f-l"><b>${esc(d.short)}</b><small>${fmt(d.label)}</small></span><span class="f-i"><input ${inpAttr} data-var="${k}" value="${esc(v)}" placeholder="${esc(ph)}">${unit}</span></label>`;
   }
   function chips(keys) {
     return `<div class="chips">${keys.map((k) => `<div class="chip" data-chip="${k}"></div>`).join("")}</div>`;
@@ -227,6 +241,8 @@
     $$("[data-chip]").forEach((el) => (el.innerHTML = chipHtml(el.dataset.chip)));
     $$("input[data-var=MAP]").forEach((el) => { const m = V("MAP"); el.placeholder = num(vals.MAP) == null && m != null ? Math.round(m) : ""; });
     $$("input[data-var=CI]").forEach((el) => { const ci = V("CI"); el.placeholder = num(vals.CI) == null && ci != null ? ci.toFixed(2) : ""; });
+    const dmsg = $("#daily-msg");
+    if (dmsg && !dailyManual) dmsg.value = buildDailyReport();
     $$(".checklist").forEach((cl) => {
       const key = cl.dataset.key, n = +cl.dataset.total, c = (checks[key] || []).filter(Boolean).length;
       const ce = $(`[data-count="${key}"]`, cl); if (ce) ce.textContent = `${c} / ${n} ${tx(C.ui.checked)}`;
@@ -460,6 +476,277 @@
     $("#pv-note").innerHTML = fmt(P.phenotypes[ph].text) + (q ? " " + fmt(P.devices[dv].text) : "");
   }
 
+  /* ---------- daily hemodynamics ---------- */
+  const DRUG_PRESETS = ["Norepinephrine", "Epinephrine", "Vasopressin", "Dopamine", "Dobutamine", "Milrinone", "Simdax"];
+  const DRUG_UNITS = ["ml/hr", "mcg/kg/min", "mcg/min", "U/hr", "mg/hr"];
+
+  function evaluateWeaning() {
+    const ci = V("CI"), cpo = V("CPO"), papi = V("PAPI"), lac = V("LAC"), ph = V("PH"), map = V("MAP");
+    const fails = [];
+    let checkedAny = false;
+    if (ci != null) { checkedAny = true; if (ci < 2.2) fails.push(`CI ${ci.toFixed(2)}`); }
+    if (cpo != null) { checkedAny = true; if (cpo <= 0.6) fails.push(`CPO ${cpo.toFixed(2)}`); }
+    if (papi != null) { checkedAny = true; if (papi <= 1) fails.push(`PAPi ${papi.toFixed(2)}`); }
+    if (lac != null) { checkedAny = true; if (lac >= 27) fails.push(`Lactate ${Math.round(lac)}`); }
+    if (ph != null) { checkedAny = true; if (ph <= 7.3) fails.push(`pH ${ph.toFixed(2)}`); }
+    if (map != null) { checkedAny = true; if (map < 65) fails.push(`MAP ${Math.round(map)}`); }
+    if (!checkedAny) return null;
+    return { ready: fails.length === 0, fails };
+  }
+
+  function buildDailyReport() {
+    const zh = lang === "zh";
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")}`;
+    const bed = (daily.bed || "").trim();
+    const header = zh
+      ? `【心因性休克｜今日血行動力學】${dateStr}${bed ? ` · ${bed}` : ""}`
+      : `[Cardiogenic Shock | Daily Haemodynamics] ${dateStr}${bed ? ` · ${bed}` : ""}`;
+
+    const sections = [];
+
+    // 1. 臨床概況
+    const clin = [];
+    const etioMap = { ami: "AMI-CS", hf: "HF-CGS", other: zh ? "其他" : "Other" };
+    const phenoMap = {
+      lv: zh ? "左心室衰竭" : "LV failure",
+      rv: zh ? "右心室衰竭" : "RV failure",
+      biv: zh ? "雙心室衰竭" : "Biventricular failure"
+    };
+    if (vals.ETIO && etioMap[vals.ETIO]) clin.push(`• ${zh ? "病因" : "Etiology"}：${etioMap[vals.ETIO]}`);
+    if (vals.PHENO && phenoMap[vals.PHENO]) clin.push(`• ${zh ? "表現型" : "Phenotype"}：${phenoMap[vals.PHENO]}`);
+    if (daily.weanMode !== "hide") {
+      if (daily.weanMode === "ready") {
+        clin.push(`• ${zh ? "撤機評估" : "Weaning"}：${zh ? "符合撤機條件" : "Meets weaning criteria"}`);
+      } else if (daily.weanMode === "not_ready") {
+        const w = evaluateWeaning();
+        const detail = w && w.fails.length ? `（${w.fails.join(" / ")}）` : "";
+        clin.push(`• ${zh ? "撤機評估" : "Weaning"}：${zh ? "不符合撤機條件" : "Does not meet weaning criteria"}${detail}`);
+      } else {
+        const w = evaluateWeaning();
+        if (w) {
+          clin.push(w.ready
+            ? `• ${zh ? "撤機評估" : "Weaning"}：${zh ? "初步符合撤機條件" : "Meets weaning criteria"}`
+            : `• ${zh ? "撤機評估" : "Weaning"}：${zh ? "未達撤機條件" : "Not ready for weaning"}（${w.fails.join(" / ")}）`);
+        }
+      }
+    }
+    if (daily.mcs && daily.mcs.length) {
+      clin.push(`• ${zh ? "目前支持" : "MCS"}：${daily.mcs.join(" + ")}`);
+    }
+    if (clin.length) sections.push((zh ? "■ 臨床概況\n" : "■ Clinical Summary\n") + clin.join("\n"));
+
+    // 2. MCS 裝置參數
+    const mcsLines = [];
+    const impParts = [];
+    if (vals.IMP_P) impParts.push(vals.IMP_P);
+    if (num(vals.IMP_FLOW) != null) impParts.push(`Flow ${vals.IMP_FLOW} L/min`);
+    if (num(vals.IMP_CO) != null) impParts.push(`CO ${vals.IMP_CO} L/min`);
+    if (num(vals.IMP_CPO) != null) impParts.push(`CPO ${vals.IMP_CPO} W`);
+    const purgeParts = [];
+    if (num(vals.IMP_PURGE_F) != null) purgeParts.push(`${vals.IMP_PURGE_F} ml/hr`);
+    if (num(vals.IMP_PURGE_P) != null) purgeParts.push(`${vals.IMP_PURGE_P} mmHg`);
+    if (purgeParts.length) impParts.push(`Purge ${purgeParts.join(", ")}`);
+    if (vals.IMP_MC) impParts.push(`MC ${vals.IMP_MC} mA`);
+    if (impParts.length) mcsLines.push(`• Impella：${impParts.join("｜")}`);
+
+    const ecmoParts = [];
+    if (num(vals.ECMO_FLOW) != null) ecmoParts.push(`Flow ${vals.ECMO_FLOW} L/min`);
+    if (num(vals.ECMO_RPM) != null) ecmoParts.push(`${vals.ECMO_RPM} RPM`);
+    if (num(vals.ECMO_CI) != null) ecmoParts.push(`CI ${vals.ECMO_CI} L/min/m²`);
+    if (num(vals.ECMO_SWEEP) != null) ecmoParts.push(`Sweep ${vals.ECMO_SWEEP} L/min`);
+    if (num(vals.ECMO_FIO2) != null) ecmoParts.push(`FiO₂ ${vals.ECMO_FIO2}%`);
+    if (ecmoParts.length) mcsLines.push(`• ECMO：${ecmoParts.join("｜")}`);
+    if (mcsLines.length) sections.push((zh ? "■ MCS 裝置參數\n" : "■ MCS Settings\n") + mcsLines.join("\n"));
+
+    // 3. 血流動力學
+    const hemoLines = [];
+    const bpParts = [];
+    const sbp = V("SBP"), dbp = V("DBP"), map = V("MAP"), hr = V("HR"), spo2 = V("SPO2");
+    if (sbp != null && dbp != null) {
+      bpParts.push(`BP ${Math.round(sbp)}/${Math.round(dbp)} mmHg${map != null ? `（MAP ${Math.round(map)}）` : ""}`);
+    } else if (map != null) {
+      bpParts.push(`MAP ${Math.round(map)} mmHg`);
+    }
+    if (hr != null) bpParts.push(`HR ${Math.round(hr)} bpm`);
+    if (spo2 != null) bpParts.push(`SpO₂ ${Math.round(spo2)}%`);
+    if (bpParts.length) hemoLines.push(`• ${bpParts.join("｜")}`);
+
+    const flowParts = [];
+    const co = V("CO"), ci = V("CI"), cpo = V("CPO");
+    if (co != null) flowParts.push(`CO ${co.toFixed(2)} L/min`);
+    if (ci != null) flowParts.push(`CI ${ci.toFixed(2)} L/min/m²`);
+    if (cpo != null) flowParts.push(`CPO ${cpo.toFixed(2)} W`);
+    if (flowParts.length) hemoLines.push(`• ${zh ? "輸出" : "Flow"}：${flowParts.join("｜")}`);
+
+    const rhcParts = [];
+    const rap = V("RAP"), pcwp = V("PCWP"), pasp = V("PASP"), padp = V("PADP"), pam = V("PAM"), papi = V("PAPI"), cvpw = V("CVPW");
+    if (rap != null) rhcParts.push(`RAP ${Math.round(rap)}`);
+    if (pcwp != null) rhcParts.push(`PCWP ${Math.round(pcwp)}`);
+    if (pasp != null && padp != null) rhcParts.push(`PAP ${Math.round(pasp)}/${Math.round(padp)}${pam != null ? ` (${Math.round(pam)})` : ""}`);
+    else if (pam != null) rhcParts.push(`mPAP ${Math.round(pam)}`);
+    if (papi != null) rhcParts.push(`PAPi ${papi.toFixed(2)}`);
+    if (cvpw != null) rhcParts.push(`CVP:PCWP ${cvpw.toFixed(2)}`);
+    if (rhcParts.length) hemoLines.push(`• RHC：${rhcParts.join("｜")}`);
+    if (hemoLines.length) sections.push((zh ? "■ 血流動力學\n" : "■ Haemodynamics\n") + hemoLines.join("\n"));
+
+    // 4. 血氣與灌流
+    const labLines = [];
+    const lac = V("LAC");
+    if (lac != null) labLines.push(`• Lactate：${lac} mg/dL（${mm(lac)} mmol/L）`);
+    const gasParts = [];
+    const ph = V("PH"), pao2 = V("PAO2"), pco2 = V("PCO2"), fio2 = V("FIO2"), o2 = V("O2"), svo2 = V("SVO2"), hb = V("HB");
+    if (ph != null) gasParts.push(`pH ${ph.toFixed(2)}`);
+    if (pao2 != null) gasParts.push(`PaO₂ ${Math.round(pao2)} mmHg`);
+    if (pco2 != null) gasParts.push(`PaCO₂ ${pco2.toFixed(1)}`);
+    if (fio2 != null) gasParts.push(`FiO₂ ${Math.round(fio2)}%`);
+    if (o2 != null) gasParts.push(`O₂ ${o2} L/min`);
+    if (svo2 != null) gasParts.push(`SvO₂ ${Math.round(svo2)}%`);
+    if (hb != null) gasParts.push(`Hb ${hb.toFixed(1)}`);
+    if (gasParts.length) labLines.push(`• ${gasParts.join("｜")}`);
+    if (labLines.length) sections.push((zh ? "■ 血氣與灌流\n" : "■ Blood Gas & Perfusion\n") + labLines.join("\n"));
+
+    // 5. 升壓／強心藥物
+    const activeDrugs = (daily.drugs || []).filter((d) => (d.name || "").trim() && (d.dose || "").trim() !== "");
+    if (activeDrugs.length) {
+      const dLines = activeDrugs.map((d) => {
+        const note = (d.note || "").trim();
+        return `• ${d.name.trim()}：${d.dose.trim()} ${d.unit || "ml/hr"}${note ? `（${note}）` : ""}`;
+      });
+      sections.push((zh ? "■ 升壓／強心藥物\n" : "■ Vasoactive / Inotropes\n") + dLines.join("\n"));
+    }
+
+    // 6. 補充備註
+    if ((daily.note || "").trim()) {
+      sections.push((zh ? "■ 備註\n" : "■ Notes\n") + `• ${daily.note.trim()}`);
+    }
+
+    if (!sections.length) {
+      return header + "\n" + (zh ? "（請先拍照 OCR 擷取或輸入血行動力學數值與升壓劑，這裡會自動整理成清晰回報格式）" : "(Scan or enter values and vasoactives to auto-generate your daily report)");
+    }
+    return `${header}\n──────────────────\n${sections.join("\n\n")}`;
+  }
+
+  function pageDaily() {
+    const zh = lang === "zh";
+    const T = (a, b) => (zh ? a : b);
+    const segBtn = (attr, val, label, on) => `<button type="button" class="seg ${on ? "on" : ""}" ${attr}="${esc(val)}" aria-pressed="${on}">${esc(label)}</button>`;
+    const mcsOpts = ["VA-ECMO", "Impella", "IABP", "LAVA-ECMO", T("無 MCS", "No MCS")];
+    const groups = [
+      [T("血壓與監測", "Vitals & BP"), ["SBP", "DBP", "MAP", "HR", "SPO2"]],
+      [T("心輸出量與體型", "Flow & body size"), ["CO", "CI", "HT", "WT"]],
+      [T("右心導管 (RHC)", "PA catheter (RHC)"), ["RAP", "PCWP", "PASP", "PADP", "PAM"]],
+      [T("血氣與檢驗 (ABG / VBG)", "Blood gas & labs"), ["LAC", "PH", "PAO2", "PCO2", "FIO2", "O2", "SVO2", "HB"]]
+    ];
+    const mcsGroups = [
+      [T("Impella 參數", "Impella console"), ["IMP_P", "IMP_FLOW", "IMP_CO", "IMP_CPO", "IMP_PURGE_F", "IMP_PURGE_P", "IMP_MC"]],
+      [T("ECMO 參數", "ECMO console"), ["ECMO_FLOW", "ECMO_RPM", "ECMO_CI", "ECMO_SWEEP", "ECMO_FIO2"]]
+    ];
+
+    const drugsHtml = (daily.drugs || []).map((d, i) => `
+      <div class="drug-row">
+        <input type="text" class="drug-name" data-drug-i="${i}" data-drug-f="name" value="${esc(d.name || "")}" placeholder="${esc(T("藥名", "Drug"))}">
+        <input type="text" inputmode="decimal" class="drug-dose" data-drug-i="${i}" data-drug-f="dose" value="${esc(d.dose || "")}" placeholder="${esc(T("劑量", "Dose"))}">
+        <select class="drug-unit" data-drug-i="${i}" data-drug-f="unit">
+          ${DRUG_UNITS.map((u) => `<option value="${u}" ${(d.unit || "ml/hr") === u ? "selected" : ""}>${u}</option>`).join("")}
+        </select>
+        <input type="text" class="drug-note" data-drug-i="${i}" data-drug-f="note" value="${esc(d.note || "")}" placeholder="${esc(T("備註（例：goal 8ml/hr）", "Note (e.g. goal 8ml/hr)"))}">
+        <button type="button" class="drug-del" data-del-drug="${i}" aria-label="${esc(T("移除", "Remove"))}">✕</button>
+      </div>
+    `).join("");
+
+    const report = buildDailyReport();
+    return `<header class="ph"><p class="eyebrow">${tx(C.ui.pathways)}</p><h1>${tx(C.ui.daily)}</h1><p class="sub">${tx(C.ui.dailySub)}</p></header>
+      ${window.CS_OCR ? `<section class="cgroup daily-ocr-card">
+        <div class="ocr-trigger-bar">
+          <button type="button" class="btn primary" data-open-ocr data-ocr-mode="auto">${icon("camera")}${tx(C.ui.ocrBtn)}</button>
+          <span class="daily-ocr-hint">${esc(T("可連拍多張自動合併：", "Quick scan by device:"))}</span>
+        </div>
+        <div class="segs">
+          <button type="button" class="seg" data-open-ocr data-ocr-mode="impella">Impella</button>
+          <button type="button" class="seg" data-open-ocr data-ocr-mode="ecmo">ECMO</button>
+          <button type="button" class="seg" data-open-ocr data-ocr-mode="monitor">${esc(T("生理監視器", "Monitor"))}</button>
+          <button type="button" class="seg" data-open-ocr data-ocr-mode="abg">${esc(T("RHC／ABG 紙本", "RHC / ABG"))}</button>
+          <button type="button" class="seg" data-open-ocr data-ocr-mode="table">${esc(T("HIS 表格", "HIS Table"))}</button>
+        </div>
+      </section>` : ""}
+
+      <div class="daily-layout">
+        <div class="daily-in">
+          <section class="cgroup">
+            <h3>${esc(T("臨床概況與支持裝置", "Clinical context & MCS"))}</h3>
+            <div class="daily-ctl">
+              <span class="pv-lab">${esc(T("床號／代號（選填，勿輸入姓名或病歷號）", "Bed / tag (optional, no patient identifiers)"))}</span>
+              <input type="text" class="daily-txt-in" id="daily-bed" value="${esc(daily.bed || "")}" placeholder="${esc(T("例：CVCU 10床", "e.g. CVCU Bed 10"))}">
+            </div>
+            <div class="daily-ctl">
+              <span class="pv-lab">${esc(T("病因", "Etiology"))}</span>
+              <div class="segs">
+                ${segBtn("data-d-etio", "ami", "AMI-CS", vals.ETIO === "ami")}
+                ${segBtn("data-d-etio", "hf", "HF-CGS", vals.ETIO === "hf")}
+                ${segBtn("data-d-etio", "other", T("其他", "Other"), vals.ETIO === "other")}
+              </div>
+            </div>
+            <div class="daily-ctl">
+              <span class="pv-lab">${esc(T("表現型", "Phenotype"))}</span>
+              <div class="segs">
+                ${segBtn("data-d-pheno", "lv", T("左心室衰竭", "LV failure"), vals.PHENO === "lv")}
+                ${segBtn("data-d-pheno", "rv", T("右心室衰竭", "RV failure"), vals.PHENO === "rv")}
+                ${segBtn("data-d-pheno", "biv", T("雙心室衰竭", "BiV failure"), vals.PHENO === "biv")}
+              </div>
+            </div>
+            <div class="daily-ctl">
+              <span class="pv-lab">${esc(T("目前支持裝置（可複選）", "Active MCS (multi-select)"))}</span>
+              <div class="segs">
+                ${mcsOpts.map((m) => segBtn("data-d-mcs", m, m, (daily.mcs || []).includes(m))).join("")}
+              </div>
+            </div>
+            <div class="daily-ctl">
+              <span class="pv-lab">${esc(T("撤機條件評估", "Weaning readiness"))}</span>
+              <div class="segs">
+                ${segBtn("data-d-wean", "auto", T("自動判斷", "Auto"), (daily.weanMode || "auto") === "auto")}
+                ${segBtn("data-d-wean", "ready", T("符合撤機條件", "Ready"), daily.weanMode === "ready")}
+                ${segBtn("data-d-wean", "not_ready", T("不符合撤機條件", "Not ready"), daily.weanMode === "not_ready")}
+                ${segBtn("data-d-wean", "hide", T("不顯示", "Hide"), daily.weanMode === "hide")}
+              </div>
+            </div>
+          </section>
+
+          <section class="cgroup">
+            <h3>${esc(T("升壓劑與強心劑", "Vasoactive & Inotropes"))}</h3>
+            <div class="segs drug-presets">
+              ${DRUG_PRESETS.map((n) => `<button type="button" class="seg" data-add-drug="${esc(n)}">+ ${esc(n)}</button>`).join("")}
+              <button type="button" class="seg" data-add-drug="">+ ${esc(T("自訂藥物", "Custom"))}</button>
+            </div>
+            <div class="drug-list">${drugsHtml || `<p class="hint" style="margin:8px 0 0">${esc(T("點上方藥名即可快速加入，並填入流速與目標（例如 Simdax 4 ml/hr，goal 8 ml/hr）。", "Tap a drug above to add dose, unit and optional goal."))}</p>`}</div>
+          </section>
+
+          ${mcsGroups.map(([t, ks]) => `<section class="cgroup"><h3>${esc(t)}</h3><div class="fields">${ks.map(field).join("")}</div></section>`).join("")}
+          ${groups.map(([t, ks]) => `<section class="cgroup"><h3>${esc(t)}</h3><div class="fields">${ks.map(field).join("")}</div></section>`).join("")}
+
+          <section class="cgroup">
+            <h3>${esc(T("補充備註（選填）", "Additional notes (optional)"))}</h3>
+            <input type="text" class="daily-txt-in" id="daily-note" value="${esc(daily.note || "")}" placeholder="${esc(T("例：今日計畫調降 P-level、追蹤下肢灌流", "e.g. Plan to down-titrate P-level today"))}">
+          </section>
+
+          <button type="button" class="btn ghost small" id="clear-daily">${esc(T("清除今日全部資料", "Clear all daily data"))}</button>
+        </div>
+
+        <div class="daily-out">
+          ${chips(["MAP", "BSA", "CI", "CPO", "PAPI", "CVPW", "LACMM"])}
+          <section class="cgroup daily-report-card">
+            <div class="daily-rep-head">
+              <h3>${esc(T("即時回報訊息（可編輯）", "Daily Handover Message (editable)"))}</h3>
+              <button type="button" class="btn ghost small" id="daily-reset-msg">${icon("redo")}${esc(T("重新整理", "Refresh"))}</button>
+            </div>
+            <textarea id="daily-msg" class="daily-msg" rows="16">${esc(report)}</textarea>
+            <button type="button" class="btn primary wide" data-copy="#daily-msg">${icon("copy")}${esc(T("一鍵複製回報訊息（貼到 LINE）", "Copy Daily Report (for LINE)"))}</button>
+            <p class="privacy">${fmt(C.ui.privacy)}</p>
+          </section>
+        </div>
+      </div>${footer()}`;
+  }
+
   /* ---------------- router ---------------- */
   function parse() {
     const h = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
@@ -468,6 +755,7 @@
     if (h[0] === "w") return { name: "wizard", wiz: h[1], node: h[2] };
     if (h[0] === "pv") return { name: "pv", ph: h[1], dv: h[2] };
     if (h[0] === "calc") return { name: "calc" };
+    if (h[0] === "daily") return { name: "daily" };
     if (h[0] === "handbook") return { name: "handbook" };
     return { name: "home" };
   }
@@ -475,11 +763,13 @@
   function render() {
     const r = parse();
     liveCtx = null;
+    if (location.hash !== lastHash) dailyManual = false;
     chrome(r);
     let html;
     if (r.name === "section") html = pageSection(r.id);
     else if (r.name === "wizard") html = pageWizard(r.wiz, r.node);
     else if (r.name === "calc") html = pageCalc();
+    else if (r.name === "daily") html = pageDaily();
     else if (r.name === "pv") html = pagePv(r.ph, r.dv);
     else if (r.name === "handbook") html = pageHandbook();
     else html = pageHome();
@@ -499,13 +789,25 @@
       let v = el.value;
       if (el.dataset.var === "LAC" && lacUnit === "mmol" && v !== "") v = String(+(+v * LAC_F).toFixed(1));
       if (v === "") delete vals[el.dataset.var]; else vals[el.dataset.var] = v;
-      save(); refreshLive();
+      save(); refreshLive(); return;
     }
+    if (el.dataset.drugI != null) {
+      const idx = +el.dataset.drugI, f = el.dataset.drugF;
+      if (daily.drugs[idx]) { daily.drugs[idx][f] = el.value; save(); refreshLive(); }
+      return;
+    }
+    if (el.id === "daily-bed") { daily.bed = el.value; save(); refreshLive(); return; }
+    if (el.id === "daily-note") { daily.note = el.value; save(); refreshLive(); return; }
+    if (el.id === "daily-msg") { dailyManual = true; return; }
   });
   main.addEventListener("change", (e) => {
     const el = e.target;
     if (el.dataset.ck) {
       const k = el.dataset.ck; checks[k] = checks[k] || []; checks[k][+el.dataset.i] = el.checked; save(); refreshLive();
+    }
+    if (el.dataset.drugI != null && el.dataset.drugF === "unit") {
+      const idx = +el.dataset.drugI;
+      if (daily.drugs[idx]) { daily.drugs[idx].unit = el.value; save(); refreshLive(); }
     }
   });
   document.addEventListener("click", (e) => {
@@ -541,16 +843,51 @@
       window.CS_OCR.open({
         lang,
         lacUnit,
-        onApply(extracted) {
+        initialMode: t.dataset.ocrMode || "auto",
+        onApply(extracted, meta) {
           const keys = Object.keys(extracted || {});
           if (!keys.length) return;
           Object.assign(vals, extracted);
+          if (meta && meta.deviceHint === "impella" && !daily.mcs.includes("Impella")) {
+            daily.mcs = daily.mcs.filter((x) => !/無 MCS|No MCS/.test(x));
+            daily.mcs.push("Impella");
+          }
+          if (meta && meta.deviceHint === "ecmo" && !daily.mcs.includes("VA-ECMO")) {
+            daily.mcs = daily.mcs.filter((x) => !/無 MCS|No MCS/.test(x));
+            daily.mcs.push("VA-ECMO");
+          }
+          dailyManual = false;
           save();
           render();
-          showToast(lang === "zh" ? `已帶入 ${keys.length} 項數值` : `Applied ${keys.length} values`);
+          if (!meta || !meta.keepOpen) {
+            showToast(lang === "zh" ? `已帶入 ${keys.length} 項數值` : `Applied ${keys.length} values`);
+          }
         }
       });
       return;
+    }
+    if (t.dataset.dEtio) { vals.ETIO = vals.ETIO === t.dataset.dEtio ? undefined : t.dataset.dEtio; if (!vals.ETIO) delete vals.ETIO; dailyManual = false; save(); render(); return; }
+    if (t.dataset.dPheno) { vals.PHENO = vals.PHENO === t.dataset.dPheno ? undefined : t.dataset.dPheno; if (!vals.PHENO) delete vals.PHENO; dailyManual = false; save(); render(); return; }
+    if (t.dataset.dMcs) {
+      const m = t.dataset.dMcs;
+      const isNone = /無 MCS|No MCS/.test(m);
+      if (daily.mcs.includes(m)) daily.mcs = daily.mcs.filter((x) => x !== m);
+      else daily.mcs = isNone ? [m] : daily.mcs.filter((x) => !/無 MCS|No MCS/.test(x)).concat(m);
+      dailyManual = false; save(); render(); return;
+    }
+    if (t.dataset.dWean) { daily.weanMode = t.dataset.dWean; dailyManual = false; save(); render(); return; }
+    if (t.hasAttribute("data-add-drug")) {
+      daily.drugs.push({ name: t.dataset.addDrug || "", dose: "", unit: "ml/hr", note: "" });
+      dailyManual = false; save(); render(); return;
+    }
+    if (t.dataset.delDrug != null) {
+      daily.drugs.splice(+t.dataset.delDrug, 1);
+      dailyManual = false; save(); render(); return;
+    }
+    if (t.id === "daily-reset-msg") { dailyManual = false; refreshLive(); return; }
+    if (t.id === "clear-daily") {
+      vals = {}; daily = { mcs: [], weanMode: "auto", bed: "", note: "", drugs: [] }; dailyManual = false;
+      save(); render(); return;
     }
     if (t.hasAttribute("data-lacunit")) { lacUnit = lacUnit === "mg" ? "mmol" : "mg"; store.set("lacUnit", lacUnit); render(); return; }
     if (t.id === "clear-vals") { vals = {}; save(); render(); return; }

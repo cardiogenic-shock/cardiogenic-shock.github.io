@@ -456,6 +456,58 @@ details:not([open]) > summary::after { transform: rotate(-90deg); }
 .ocr-proc-img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); margin-top: 8px; }
 .ocr-mini-tbl { min-width: 480px; font-size: 12.5px; }
 .ocr-mini-tbl th, .ocr-mini-tbl td { padding: 6px 8px; }
+.ocr-modes-wrap { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.ocr-mode-lab { font-size: 12.5px; font-weight: 700; color: var(--text-3); }
+.ocr-session-note { margin: 0 0 12px; padding: 10px 12px; font-size: 13px; }
+.ocr-res-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.ocr-res-top .ocr-res-h { margin: 0; }
+.ocr-kind-tag { font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 3px 10px; border-radius: 999px; }
+.ocr-apply-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ocr-apply-bar .btn { margin: 0; flex: 1 1 200px; }
+
+/* ---------- daily hemodynamics ---------- */
+.daily-ocr-card .ocr-trigger-bar { margin-bottom: 10px; }
+.daily-ocr-hint { font-size: 13px; color: var(--text-3); }
+.daily-layout { display: grid; gap: 16px; }
+@media (min-width: 820px) {
+  .daily-layout { grid-template-columns: 1.15fr 1fr; align-items: start; }
+  .daily-out { position: sticky; top: calc(var(--top-h) + 16px); }
+}
+.daily-out .chips { margin: 0 0 12px; }
+.daily-ctl { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.daily-ctl:last-child { margin-bottom: 0; }
+.daily-txt-in {
+  width: 100%; height: 42px; border-radius: 10px; border: 1px solid var(--line-2);
+  background: var(--surface-2); color: var(--text); padding: 0 12px; font: 500 15px var(--font);
+}
+.drug-presets { margin-bottom: 10px; }
+.drug-list { display: flex; flex-direction: column; gap: 8px; }
+.drug-row {
+  display: grid; grid-template-columns: 1.3fr .7fr auto 1.2fr auto; gap: 6px; align-items: center;
+  padding: 8px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line);
+}
+.drug-row input, .drug-row select {
+  height: 38px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface);
+  color: var(--text); padding: 0 8px; font: 500 14px var(--font); min-width: 0;
+}
+.drug-del {
+  width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--text-3); cursor: pointer; display: grid; place-items: center;
+}
+.drug-del:hover { color: var(--red-700); border-color: var(--red-700); }
+@media (max-width: 600px) {
+  .drug-row { grid-template-columns: 1fr 80px auto auto; }
+  .drug-row .drug-note { grid-column: 1 / -1; }
+}
+.daily-rep-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.daily-rep-head h3 { margin: 0; }
+.daily-rep-head .btn { margin: 0; }
+.daily-msg {
+  width: 100%; white-space: pre-wrap; font: 13.5px/1.65 var(--mono);
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px; color: var(--text); resize: vertical;
+}
+
 .toast {
   position: fixed; left: 50%; bottom: calc(var(--tab-h) + 18px); transform: translateX(-50%); z-index: 70;
   background: var(--teal-900); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 600;

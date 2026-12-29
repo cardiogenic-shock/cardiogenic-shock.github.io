@@ -67,7 +67,9 @@ window.CONTENT = {
     ocrBtn: T("拍照／匯入 OCR 擷取數值", "Scan / Import Photo (OCR)"),
     ocrBtnShort: T("拍照擷取數值 (OCR)", "Scan Photo (OCR)"),
     ocrTitle: T("拍照擷取血流動力學數值（本機離線 OCR）", "Scan Haemodynamic Values (On-Device OCR)"),
-    ocrPrivacy: T("照片僅在您的裝置本機辨識，絕不上傳。建議先裁切避開病人姓名與病歷號，辨識結果請務必人工核對後再帶入。", "Images are processed strictly on-device and never uploaded. Crop out patient names/IDs and always verify extracted numbers before applying.")
+    ocrPrivacy: T("照片僅在您的裝置本機辨識，絕不上傳。建議先裁切避開病人姓名與病歷號，辨識結果請務必人工核對後再帶入。", "Images are processed strictly on-device and never uploaded. Crop out patient names/IDs and always verify extracted numbers before applying."),
+    daily: T("每日血行動力學", "Daily haemodynamics"),
+    dailySub: T("即時彙整血行動力學、ECMO、Impella、ABG 與升壓劑，一鍵產生回報訊息", "Capture haemodynamics, ECMO, Impella, ABG & vasoactives for one-tap daily handover")
   },
 
   /* ---------- 首頁 ---------- */
@@ -81,6 +83,7 @@ window.CONTENT = {
       { href: "#/s/algorithm", title: T("決策流程圖", "Decision algorithm"), text: T("點任一方塊，從那一步開始導航", "Tap a box to start the pathway there") },
       { href: "#/s/scai", title: T("SCAI 休克分級", "SCAI shock stages"), text: T("A–E 分級與判斷依據", "Stages A–E and criteria") },
       { wizard: "rounds", title: T("Impella 每日查房", "Impella daily rounds"), text: T("波形、馬達電流、臨床狀態", "Waveform, motor current, clinical status") },
+      { href: "#/daily", title: T("每日血行動力學", "Daily haemodynamics"), text: T("拍照擷取監測器／ECMO／Impella／RHC／ABG 與升壓劑，一鍵複製回報", "OCR scan for monitor, ECMO, Impella, RHC, ABG & vasoactives; one-tap report") },
       { wizard: "wean", title: T("Impella 撤機", "Impella weaning"), text: T("撤機條件、P-level 調降、移除", "Readiness, P-level reduction, removal") },
       { wizard: "limb", title: T("下肢缺血", "Limb ischemia"), text: T("預防、監測、分期處置", "Prevention, surveillance, staged management") },
       { href: "#/calc", title: T("血流動力學計算機", "Haemodynamic calculators"), text: T("拍照 OCR 擷取、CPO、CI、PAPi、CVP:PCWP、乳酸換算", "Photo OCR scan, CPO, CI, PAPi, CVP:PCWP, lactate units") },
@@ -94,6 +97,7 @@ window.CONTENT = {
     DBP:  { label: T("舒張壓", "Diastolic BP"), short: "DBP", unit: "mmHg", step: 1 },
     MAP:  { label: T("平均動脈壓", "Mean arterial pressure"), short: "MAP", unit: "mmHg", step: 1, derivedHint: T("未填時由 SBP／DBP 計算", "Calculated from SBP/DBP if blank") },
     HR:   { label: T("心跳", "Heart rate"), short: "HR", unit: "bpm", step: 1 },
+    SPO2: { label: T("血氧飽和度", "SpO₂"), short: "SpO₂", unit: "%", step: 1 },
     CO:   { label: T("心輸出量", "Cardiac output"), short: "CO", unit: "L/min", step: 0.1 },
     CI:   { label: T("心臟指數", "Cardiac index"), short: "CI", unit: "L/min/m²", step: 0.01, derivedHint: T("未填時由 CO ÷ BSA 計算", "Calculated from CO ÷ BSA if blank") },
     HT:   { label: T("身高", "Height"), short: "Ht", unit: "cm", step: 1 },
@@ -102,11 +106,29 @@ window.CONTENT = {
     PCWP: { label: T("肺微血管楔壓", "Wedge pressure"), short: "PCWP", unit: "mmHg", step: 1 },
     PASP: { label: T("肺動脈收縮壓", "PA systolic"), short: "PASP", unit: "mmHg", step: 1 },
     PADP: { label: T("肺動脈舒張壓", "PA diastolic"), short: "PADP", unit: "mmHg", step: 1 },
+    PAM:  { label: T("平均肺動脈壓", "Mean PA pressure"), short: "mPAP", unit: "mmHg", step: 1 },
     LAC:  { label: T("乳酸", "Lactate"), short: "Lactate", unit: "mg/dL", step: 0.1, lactate: true },
     PH:   { label: T("酸鹼值", "pH"), short: "pH", unit: "", step: 0.01 },
     PAO2: { label: T("動脈血氧分壓", "PaO₂"), short: "PaO₂", unit: "mmHg", step: 1 },
+    PCO2: { label: T("動脈二氧化碳分壓", "PaCO₂"), short: "PaCO₂", unit: "mmHg", step: 0.1 },
+    FIO2: { label: T("吸入氧氣濃度", "FiO₂"), short: "FiO₂", unit: "%", step: 1 },
     O2:   { label: T("氧氣流量", "O₂ flow"), short: "O₂", unit: "L/min", step: 1 },
-    SVO2: { label: T("混合靜脈血氧飽和度", "Mixed venous sat"), short: "SvO₂", unit: "%", step: 1 }
+    SVO2: { label: T("混合靜脈血氧飽和度", "Mixed venous sat"), short: "SvO₂", unit: "%", step: 1 },
+    HB:   { label: T("血色素", "Haemoglobin"), short: "Hb", unit: "g/dL", step: 0.1 },
+    /* Impella 裝置參數 */
+    IMP_P:       { label: T("Impella 檔位", "Impella P-level"), short: "P-level", unit: "", text: true, ph: "P-4" },
+    IMP_FLOW:    { label: T("Impella 流量", "Impella flow"), short: "Impella Flow", unit: "L/min", step: 0.1 },
+    IMP_CO:      { label: T("Impella 估算 CO", "Impella CO"), short: "Impella CO", unit: "L/min", step: 0.1 },
+    IMP_CPO:     { label: T("Impella 估算 CPO", "Impella CPO"), short: "Impella CPO", unit: "W", step: 0.1 },
+    IMP_PURGE_F: { label: T("Purge 流量", "Purge flow"), short: "Purge Flow", unit: "ml/hr", step: 0.1 },
+    IMP_PURGE_P: { label: T("Purge 壓力", "Purge pressure"), short: "Purge Press.", unit: "mmHg", step: 1 },
+    IMP_MC:      { label: T("馬達電流", "Motor current"), short: "Motor Current", unit: "mA", text: true, ph: "469/342" },
+    /* ECMO 裝置參數 */
+    ECMO_FLOW:   { label: T("ECMO 流量", "ECMO flow"), short: "ECMO Flow", unit: "L/min", step: 0.01 },
+    ECMO_RPM:    { label: T("ECMO 轉速", "ECMO speed"), short: "ECMO RPM", unit: "RPM", step: 1 },
+    ECMO_CI:     { label: T("ECMO 指數", "ECMO CI"), short: "ECMO CI", unit: "L/min/m²", step: 0.1 },
+    ECMO_SWEEP:  { label: T("氣體流速", "Sweep gas"), short: "Sweep", unit: "L/min", step: 0.1 },
+    ECMO_FIO2:   { label: T("ECMO 氧濃度", "ECMO FiO₂"), short: "ECMO FiO₂", unit: "%", step: 1 }
   },
   derived: {
     MAP:   { label: T("平均動脈壓", "MAP"), short: "MAP", unit: "mmHg", digits: 0 },
