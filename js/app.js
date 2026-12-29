@@ -42,7 +42,7 @@
     switch (k) {
       case "MAP": { if (r != null) return r; const s = num(vals.SBP), d = num(vals.DBP); return s != null && d != null ? (s + 2 * d) / 3 : null; }
       case "BSA": { const h = num(vals.HT), w = num(vals.WT); return h && w ? Math.sqrt(h * w / 3600) : null; }
-      case "CI": { const co = num(vals.CO), b = V("BSA"); return co != null && b ? co / b : null; }
+      case "CI": { if (r != null) return r; const co = num(vals.CO), b = V("BSA"); return co != null && b ? co / b : null; }
       case "CPO": { const co = num(vals.CO), m = V("MAP"); return co != null && m != null ? m * co / 451 : null; }
       case "PAPI": { const a = num(vals.PASP), d = num(vals.PADP), ra = num(vals.RAP); return a != null && d != null && ra ? (a - d) / ra : null; }
       case "CVPW": { const ra = num(vals.RAP), w = num(vals.PCWP); return ra != null && w ? ra / w : null; }
@@ -94,7 +94,8 @@
     copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
     arrow: '<path d="M9 6l6 6-6 6"/>',
     check: '<path d="M5 12l5 5L20 7"/>',
-    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'
+    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',
+    camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>'
   };
   const icon = (n, cls) => `<svg class="ic ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
@@ -196,7 +197,8 @@
     let v = vals[k] == null ? "" : vals[k];
     if (isLac && lacUnit === "mmol" && v !== "") v = +(+v / LAC_F).toFixed(2);
     const unit = isLac ? `<button type="button" class="unit-btn" data-lacunit title="${esc(tx(C.ui.unitToggle))}">${lacUnit === "mmol" ? "mmol/L" : "mg/dL"}</button>` : `<span class="unit">${esc(d.unit)}</span>`;
-    const ph = k === "MAP" && V("MAP") != null && num(vals.MAP) == null ? Math.round(V("MAP")) : "";
+    const ph = k === "MAP" && V("MAP") != null && num(vals.MAP) == null ? Math.round(V("MAP"))
+      : k === "CI" && V("CI") != null && num(vals.CI) == null ? V("CI").toFixed(2) : "";
     return `<label class="field"><span class="f-l"><b>${esc(d.short)}</b><small>${fmt(d.label)}</small></span><span class="f-i"><input type="number" inputmode="decimal" step="any" data-var="${k}" value="${esc(v)}" placeholder="${ph}">${unit}</span></label>`;
   }
   function chips(keys) {
@@ -206,13 +208,14 @@
     const d = C.derived[k]; const v = V(k);
     const flag = d.flag && evaluate(d.flag, (n) => n === "LAC" ? num(vals.LAC) : V(n)) === true;
     const val = v == null ? "—" : v.toFixed(d.digits);
-    const auto = k === "MAP" && num(vals.MAP) != null ? "" : `<i>${tx(C.ui.derived)}</i>`;
+    const auto = (k === "MAP" && num(vals.MAP) != null) || (k === "CI" && num(vals.CI) != null) ? "" : `<i>${tx(C.ui.derived)}</i>`;
     return `<span class="chip-l">${esc(d.short)}${auto}</span><span class="chip-v ${flag ? "flag" : ""}">${val}<small>${esc(d.unit)}</small></span>`;
   }
   function inputsPanel(inputs, show) {
     if (!inputs && !show) return "";
     return `<details class="vals" ${Object.keys(vals).some((k) => num(vals[k]) != null) || window.innerWidth > 960 ? "open" : ""}><summary>${icon("calc")}${tx(C.ui.values)}</summary>
       <p class="hint">${fmt(C.ui.valuesHint)}</p>
+      ${inputs && window.CS_OCR ? `<div class="ocr-trigger-inline"><button type="button" class="btn small" data-open-ocr>${icon("camera")}${tx(C.ui.ocrBtnShort)}</button></div>` : ""}
       ${inputs ? `<div class="fields">${inputs.map(field).join("")}</div>` : ""}
       ${show ? chips(show) : ""}
       <p class="privacy">${fmt(C.ui.privacy)}</p></details>`;
@@ -223,6 +226,7 @@
   function refreshLive() {
     $$("[data-chip]").forEach((el) => (el.innerHTML = chipHtml(el.dataset.chip)));
     $$("input[data-var=MAP]").forEach((el) => { const m = V("MAP"); el.placeholder = num(vals.MAP) == null && m != null ? Math.round(m) : ""; });
+    $$("input[data-var=CI]").forEach((el) => { const ci = V("CI"); el.placeholder = num(vals.CI) == null && ci != null ? ci.toFixed(2) : ""; });
     $$(".checklist").forEach((cl) => {
       const key = cl.dataset.key, n = +cl.dataset.total, c = (checks[key] || []).filter(Boolean).length;
       const ce = $(`[data-count="${key}"]`, cl); if (ce) ce.textContent = `${c} / ${n} ${tx(C.ui.checked)}`;
@@ -358,7 +362,7 @@
   function pageCalc() {
     const groups = [
       [T2("血壓", "Blood pressure"), ["SBP", "DBP", "MAP", "HR"]],
-      [T2("心輸出量與體型", "Flow and body size"), ["CO", "HT", "WT"]],
+      [T2("心輸出量與體型", "Flow and body size"), ["CO", "CI", "HT", "WT"]],
       [T2("右心導管", "PA catheter"), ["RAP", "PCWP", "PASP", "PADP"]],
       [T2("血氣與檢驗", "Blood gas and labs"), ["LAC", "PH", "PAO2", "O2", "SVO2"]]
     ];
@@ -370,6 +374,7 @@
       ["LACMM", T2("> {{lac:18}} 超過 2 小時：低灌流；{{lac:54}} 為 SCAI D 裝置選擇分界；撤機需 < {{lac:27}}", "> {{lac:18}} over 2 h: hypoperfusion; {{lac:54}} splits SCAI D device choice; weaning needs < {{lac:27}}")]
     ];
     return `<header class="ph"><p class="eyebrow">${tx(C.ui.tools)}</p><h1>${tx(C.ui.calc)}</h1><p class="sub">${fmt(C.ui.privacy)}</p></header>
+      ${window.CS_OCR ? `<div class="ocr-trigger-bar"><button type="button" class="btn primary" data-open-ocr>${icon("camera")}${tx(C.ui.ocrBtn)}</button></div>` : ""}
       <div class="calc">
         <div class="calc-in">${groups.map(([t, ks]) => `<section class="cgroup"><h3>${fmt(t)}</h3><div class="fields">${ks.map(field).join("")}</div></section>`).join("")}
           <button type="button" class="btn ghost small" id="clear-vals">${tx(C.ui.clear)}</button></div>
@@ -532,11 +537,31 @@
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => { fallbackCopy(text); done(); }); else { fallbackCopy(text); done(); }
       return;
     }
+    if (t.hasAttribute("data-open-ocr") && window.CS_OCR) {
+      window.CS_OCR.open({
+        lang,
+        lacUnit,
+        onApply(extracted) {
+          const keys = Object.keys(extracted || {});
+          if (!keys.length) return;
+          Object.assign(vals, extracted);
+          save();
+          render();
+          showToast(lang === "zh" ? `已帶入 ${keys.length} 項數值` : `Applied ${keys.length} values`);
+        }
+      });
+      return;
+    }
     if (t.hasAttribute("data-lacunit")) { lacUnit = lacUnit === "mg" ? "mmol" : "mg"; store.set("lacUnit", lacUnit); render(); return; }
     if (t.id === "clear-vals") { vals = {}; save(); render(); return; }
     if (t.dataset.pvPh) { pvState.ph = t.dataset.pvPh; history.replaceState(null, "", `#/pv/${pvState.ph}/${pvState.dv}`); lastHash = location.hash; render(); return; }
     if (t.dataset.pvDv) { pvState.dv = t.dataset.pvDv; history.replaceState(null, "", `#/pv/${pvState.ph}/${pvState.dv}`); lastHash = location.hash; render(); return; }
   });
+  function showToast(msg) {
+    const old = $(".toast"); if (old) old.remove();
+    const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = msg;
+    document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
+  }
   function fallbackCopy(text) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} ta.remove(); }
 
   applyTheme();

@@ -18,7 +18,7 @@ window.CONTENT = {
   /* ---------- 基本資訊 ---------- */
   meta: {
     version: "V1",
-    updated: "2026-12-11",
+    updated: "2026-12-29",
     org: T("臺中榮民總醫院", "Taichung Veterans General Hospital"),
     title: T("心因性休克共識手冊", "Cardiogenic Shock Consensus Protocols"),
     shortTitle: T("心因性休克手冊", "CS Protocols"),
@@ -63,7 +63,11 @@ window.CONTENT = {
     install: T("加到主畫面即可離線使用", "Add to home screen for offline use"),
     unitToggle: T("單位", "Unit"),
     viewPv: T("看對應的 PV loop", "See the matching PV loop"),
-    lastUpdated: T("最後更新", "Last updated")
+    lastUpdated: T("最後更新", "Last updated"),
+    ocrBtn: T("拍照／匯入 OCR 擷取數值", "Scan / Import Photo (OCR)"),
+    ocrBtnShort: T("拍照擷取數值 (OCR)", "Scan Photo (OCR)"),
+    ocrTitle: T("拍照擷取血流動力學數值（本機離線 OCR）", "Scan Haemodynamic Values (On-Device OCR)"),
+    ocrPrivacy: T("照片僅在您的裝置本機辨識，絕不上傳。建議先裁切避開病人姓名與病歷號，辨識結果請務必人工核對後再帶入。", "Images are processed strictly on-device and never uploaded. Crop out patient names/IDs and always verify extracted numbers before applying.")
   },
 
   /* ---------- 首頁 ---------- */
@@ -79,7 +83,7 @@ window.CONTENT = {
       { wizard: "rounds", title: T("Impella 每日查房", "Impella daily rounds"), text: T("波形、馬達電流、臨床狀態", "Waveform, motor current, clinical status") },
       { wizard: "wean", title: T("Impella 撤機", "Impella weaning"), text: T("撤機條件、P-level 調降、移除", "Readiness, P-level reduction, removal") },
       { wizard: "limb", title: T("下肢缺血", "Limb ischemia"), text: T("預防、監測、分期處置", "Prevention, surveillance, staged management") },
-      { href: "#/calc", title: T("血流動力學計算機", "Haemodynamic calculators"), text: T("CPO、CI、PAPi、CVP:PCWP、乳酸換算", "CPO, CI, PAPi, CVP:PCWP, lactate units") },
+      { href: "#/calc", title: T("血流動力學計算機", "Haemodynamic calculators"), text: T("拍照 OCR 擷取、CPO、CI、PAPi、CVP:PCWP、乳酸換算", "Photo OCR scan, CPO, CI, PAPi, CVP:PCWP, lactate units") },
       { href: "#/pv", title: T("PV loop 教學", "PV loop teaching"), text: T("各表現型與 Impella／ECMO 疊圖", "Phenotypes with Impella / ECMO overlays") }
     ]
   },
@@ -91,6 +95,7 @@ window.CONTENT = {
     MAP:  { label: T("平均動脈壓", "Mean arterial pressure"), short: "MAP", unit: "mmHg", step: 1, derivedHint: T("未填時由 SBP／DBP 計算", "Calculated from SBP/DBP if blank") },
     HR:   { label: T("心跳", "Heart rate"), short: "HR", unit: "bpm", step: 1 },
     CO:   { label: T("心輸出量", "Cardiac output"), short: "CO", unit: "L/min", step: 0.1 },
+    CI:   { label: T("心臟指數", "Cardiac index"), short: "CI", unit: "L/min/m²", step: 0.01, derivedHint: T("未填時由 CO ÷ BSA 計算", "Calculated from CO ÷ BSA if blank") },
     HT:   { label: T("身高", "Height"), short: "Ht", unit: "cm", step: 1 },
     WT:   { label: T("體重", "Weight"), short: "Wt", unit: "kg", step: 0.1 },
     RAP:  { label: T("右心房壓／中心靜脈壓", "RAP / CVP"), short: "RAP", unit: "mmHg", step: 1 },
