@@ -1,5 +1,5 @@
 /* 離線快取。更新內容後，請把 VERSION 改成新的日期，使用者下次開啟就會拿到新版。 */
-const VERSION = "2026-12-29-v7";
+const VERSION = "2026-12-29-v8";
 const FILES = ["./", "index.html", "css/app.css", "js/ocr.js", "js/app.js", "content/content.js", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
