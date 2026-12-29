@@ -674,7 +674,10 @@
       <div class="daily-layout">
         <div class="daily-in">
           <section class="cgroup">
-            <h3>${esc(T("臨床概況與支持裝置", "Clinical context & MCS"))}</h3>
+            <div class="daily-sec-head">
+              <h3>${esc(T("臨床概況與支持裝置", "Clinical context & MCS"))}</h3>
+              <button type="button" class="pill-clear" data-clear-daily>${icon("redo")}${esc(T("清空已輸入資訊", "Clear all"))}</button>
+            </div>
             <div class="daily-ctl">
               <span class="pv-lab">${esc(T("床號／代號（選填，勿輸入姓名或病歷號）", "Bed / tag (optional, no patient identifiers)"))}</span>
               <input type="text" class="daily-txt-in" id="daily-bed" value="${esc(daily.bed || "")}" placeholder="${esc(T("例：CVCU 10床", "e.g. CVCU Bed 10"))}">
@@ -885,9 +888,11 @@
       dailyManual = false; save(); render(); return;
     }
     if (t.id === "daily-reset-msg") { dailyManual = false; refreshLive(); return; }
-    if (t.id === "clear-daily") {
+    if (t.hasAttribute("data-clear-daily") || t.id === "clear-daily") {
       vals = {}; daily = { mcs: [], weanMode: "auto", bed: "", note: "", drugs: [] }; dailyManual = false;
-      save(); render(); return;
+      save(); render();
+      showToast(lang === "zh" ? "已清空已輸入資訊" : "Cleared all entered values");
+      return;
     }
     if (t.hasAttribute("data-lacunit")) { lacUnit = lacUnit === "mg" ? "mmol" : "mg"; store.set("lacUnit", lacUnit); render(); return; }
     if (t.id === "clear-vals") { vals = {}; save(); render(); return; }
