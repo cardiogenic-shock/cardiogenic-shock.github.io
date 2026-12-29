@@ -476,7 +476,7 @@
   }
 
   /* ---------- daily hemodynamics ---------- */
-  const DRUG_PRESETS = ["Norepinephrine", "Epinephrine", "Vasopressin", "Dopamine", "Dobutamine", "Milrinone", "Simdax"];
+  const DRUG_PRESETS = ["Norepinephrine", "Epinephrine", "Vasopressin", "Dopamine", "Dobutamine", "Milrinone", "Levosimendan"];
   const DRUG_UNITS = ["ml/hr", "mcg/kg/min", "mcg/min", "U/hr", "mg/hr"];
 
   function evaluateWeaning() {
@@ -720,7 +720,7 @@
               ${DRUG_PRESETS.map((n) => `<button type="button" class="seg" data-add-drug="${esc(n)}">+ ${esc(n)}</button>`).join("")}
               <button type="button" class="seg" data-add-drug="">+ ${esc(T("自訂藥物", "Custom"))}</button>
             </div>
-            <div class="drug-list">${drugsHtml || `<p class="hint" style="margin:8px 0 0">${esc(T("點上方藥名即可快速加入，並填入流速與目標（例如 Simdax 4 ml/hr，goal 8 ml/hr）。", "Tap a drug above to add dose, unit and optional goal."))}</p>`}</div>
+            <div class="drug-list">${drugsHtml || `<p class="hint" style="margin:8px 0 0">${esc(T("點上方藥名即可快速加入，並填入流速與目標（例如 Levosimendan 4 ml/hr，goal 8 ml/hr）。", "Tap a drug above to add dose, unit and optional goal."))}</p>`}</div>
           </section>
 
           ${mcsGroups.map(([t, ks]) => `<section class="cgroup"><h3>${esc(t)}</h3><div class="fields">${ks.map(field).join("")}</div></section>`).join("")}
