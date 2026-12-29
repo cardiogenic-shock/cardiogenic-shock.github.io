@@ -29,8 +29,7 @@
   function fmt(t) {
     let s = esc(tx(t));
     s = s.replace(/\{\{lac:([\d.]+)\}\}/g, (m, v) => `${v} mg/dL<span class="conv">${lang === "zh" ? "（" : " ("}${mm(+v)} mmol/L${lang === "zh" ? "）" : ")"}</span>`);
-    s = s.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (m, a, b) => lang === "zh"
-      ? `<span class="term"><span class="term-zh">${a}</span><span class="term-en" lang="en">${b}</span></span>` : a);
+    s = s.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, "$1");
     s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
     return s.replace(/\n/g, "<br>");
   }
